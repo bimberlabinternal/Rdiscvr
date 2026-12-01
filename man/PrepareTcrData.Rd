@@ -12,7 +12,8 @@ PrepareTcrData(
   chain = "TRB",
   dropUnknownTNK_Type = FALSE,
   lowFreqThreshold = 0.001,
-  retainRowsWithoutCDR3 = FALSE
+  retainRowsWithoutCDR3 = FALSE,
+  maxCdr3PerChain = 3
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ PrepareTcrData(
 \item{lowFreqThreshold}{Clones that never have a per-sample fraction above this value will be labeled as Low Freq.}
 
 \item{retainRowsWithoutCDR3}{If true, rather than dropping rows without CDR3 data, these will be assigned as 'No TCR' as retained}
+
+\item{maxCdr3PerChain}{Because of both doublets and genuine biology, a single cell can be scored as having more than one CDR3 for a given chain. This parameter sets the filtering threshold for inclusion of cells.}
 }
 \description{
 This will group TCR data by the supplied chain, and calculate fields used for filtering

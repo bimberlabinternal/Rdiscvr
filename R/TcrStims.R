@@ -38,10 +38,11 @@ utils::globalVariables(
 #' @param dropUnknownTNK_Type If true, cells with Ambiguous or Unknown TNK_Type will be dropped
 #' @param lowFreqThreshold Clones that never have a per-sample fraction above this value will be labeled as Low Freq.
 #' @param retainRowsWithoutCDR3 If true, rather than dropping rows without CDR3 data, these will be assigned as 'No TCR' as retained
+#' @param maxCdr3PerChain Because of both doublets and genuine biology, a single cell can be scored as having more than one CDR3 for a given chain. This parameter sets the filtering threshold for inclusion of cells.
 #' @export
 #' @import Rlabkey
 #' @import dplyr
-PrepareTcrData <- function(seuratObjOrDf, subjectId, minEDS = 0, enforceAllDataPresent = TRUE, chain = 'TRB', dropUnknownTNK_Type = FALSE, lowFreqThreshold = 0.001, retainRowsWithoutCDR3 = FALSE) {
+PrepareTcrData <- function(seuratObjOrDf, subjectId, minEDS = 0, enforceAllDataPresent = TRUE, chain = 'TRB', dropUnknownTNK_Type = FALSE, lowFreqThreshold = 0.001, retainRowsWithoutCDR3 = FALSE, maxCdr3PerChain = 3) {
   groupingFields <- c('cDNA_ID', 'SubjectId')
 
   if (typeof(seuratObjOrDf) == 'S4') {
@@ -94,6 +95,16 @@ PrepareTcrData <- function(seuratObjOrDf, subjectId, minEDS = 0, enforceAllDataP
     origCells <- nrow(dat)
     dat <- dat %>% filter(Tcell_EffectorDifferentiation >= minEDS)
     print(paste0('cells after filter: ', nrow(dat), ', original: ', origCells))
+  }
+
+  if (!is.null(maxCdr3PerChain) && maxCdr3PerChain > 0) {
+    dat$nCDR3 <- stringr::str_count(dat$Clonotype, ',')
+
+    print(paste0('Filtering data to cells with <=', maxCdr3PerChain, ' CDR3s'))
+    origCells <- nrow(dat)
+    dat <- dat %>% filter(nCDR3 <= maxCdr3PerChain)
+    print(paste0('cells after filter: ', nrow(dat), ', original: ', origCells))
+    dat$nCDR3 <- NULL
   }
 
   allStims <- labkey.selectRows(
